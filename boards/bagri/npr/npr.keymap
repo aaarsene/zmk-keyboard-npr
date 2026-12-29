@@ -28,7 +28,7 @@
     
     sol_listener {
         compatible = "zmk,output-behavior-listener";
-        layers = < 0 1 2 >;
+        layers = < 0 1 2 3 4 5 >;
         sources = < OUTPUT_SOURCE_POSITION_STATE_CHANGE >;
     
         bindings = < &sol_on >;

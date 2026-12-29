@@ -322,7 +322,20 @@ static int npr_status_leds_settings_load(const char *name, size_t len, settings_
     return -ENOENT;
 }
 
-SETTINGS_STATIC_HANDLER_DEFINE(npr_status_leds, "npr/status-leds", NULL, npr_status_leds_settings_load, NULL, NULL);
+static int npr_status_leds_settings_commit(void) {
+    if (!device_is_ready(ext_power)) {
+        return -ENODEV;
+    }
+
+    int rc = ext_power_enable(ext_power);
+    if (rc != 0) {
+        LOG_ERR("Unable to enable EXT_POWER at boot: %d", rc);
+    }
+
+    return rc;
+}
+
+SETTINGS_STATIC_HANDLER_DEFINE(npr_status_leds, "npr/status-leds", NULL, npr_status_leds_settings_load, npr_status_leds_settings_commit, NULL);
 
 static void npr_status_leds_save_state_work(struct k_work *_work) {
     settings_save_one("npr/status-leds/config", &config, sizeof(config));
@@ -429,7 +442,9 @@ static int npr_status_leds_auto_state(bool target_wake_state) {
     static bool is_awake = true;
 
     // wake up event while awake, or sleep event while sleeping -> no-op
-    if (target_wake_state == is_awake) {
+    // unless we should be awake but the power is actually off, in which case turn it back on
+    bool power_missing = target_wake_state && ext_power_get(ext_power) == 0;
+    if (target_wake_state == is_awake && !power_missing) {
         return 0;
     }
 
